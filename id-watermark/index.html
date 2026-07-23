@@ -1,0 +1,1460 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="纯前端证件水印工具。图片只在本机浏览器内处理，不上传、不留存。">
+  <meta name="theme-color" content="#f4f1ea">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>隐印 · 证件水印工具</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f1ea;
+      --paper-deep: #e8e2d7;
+      --surface: #fffdf8;
+      --surface-soft: #faf7f0;
+      --ink: #172030;
+      --ink-soft: #5f6877;
+      --line: #d9d3c8;
+      --line-strong: #b9b2a7;
+      --brand: #c44535;
+      --brand-dark: #9f2f24;
+      --brand-soft: #f9e5df;
+      --safe: #1d7159;
+      --safe-soft: #e2f2eb;
+      --focus: #306dca;
+      --shadow: 0 22px 60px rgba(50, 43, 34, 0.1);
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-sm: 11px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(196, 69, 53, 0.07), transparent 28rem),
+        var(--paper);
+      color: var(--ink);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+    }
+
+    button,
+    input[type="range"],
+    input[type="color"],
+    select {
+      cursor: pointer;
+    }
+
+    button {
+      color: inherit;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible,
+    select:focus-visible,
+    [tabindex]:focus-visible {
+      outline: 3px solid color-mix(in srgb, var(--focus) 28%, transparent);
+      outline-offset: 3px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .page-shell {
+      width: min(1480px, calc(100% - 36px));
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      min-height: 82px;
+      border-bottom: 1px solid rgba(185, 178, 167, 0.7);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      border-radius: 13px;
+      background: var(--ink);
+      color: #ffffff;
+      box-shadow: 0 8px 22px rgba(23, 32, 48, 0.18);
+    }
+
+    .brand-mark svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .brand-name {
+      display: block;
+      font-family: Georgia, "Songti SC", "SimSun", serif;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      line-height: 1;
+    }
+
+    .brand-note {
+      display: block;
+      margin-top: 5px;
+      color: var(--ink-soft);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .privacy-pill,
+    .text-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 38px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .privacy-pill {
+      padding: 8px 13px;
+      background: var(--safe-soft);
+      color: var(--safe);
+    }
+
+    .privacy-pill::before {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 0 4px rgba(29, 113, 89, 0.1);
+      content: "";
+    }
+
+    .text-link {
+      padding: 8px 12px;
+      color: var(--ink-soft);
+    }
+
+    .text-link:hover {
+      color: var(--ink);
+      background: rgba(255, 253, 248, 0.72);
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(310px, 0.75fr);
+      gap: 56px;
+      align-items: end;
+      padding: 64px 0 40px;
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 18px;
+      color: var(--brand);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      width: 28px;
+      height: 1px;
+      background: currentColor;
+      content: "";
+    }
+
+    .hero h1 {
+      margin: 0;
+      max-width: 810px;
+      font-family: Georgia, "Songti SC", "SimSun", serif;
+      font-size: clamp(40px, 5.8vw, 78px);
+      font-weight: 700;
+      letter-spacing: -0.045em;
+      line-height: 0.98;
+    }
+
+    .hero h1 em {
+      color: var(--brand);
+      font-style: normal;
+    }
+
+    .hero-copy {
+      margin: 24px 0 0;
+      max-width: 680px;
+      color: var(--ink-soft);
+      font-size: clamp(16px, 1.6vw, 19px);
+      line-height: 1.8;
+    }
+
+    .privacy-card {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 16px;
+      align-items: center;
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: rgba(255, 253, 248, 0.74);
+      box-shadow: 0 16px 40px rgba(50, 43, 34, 0.06);
+    }
+
+    .privacy-number {
+      font-family: Georgia, serif;
+      color: var(--safe);
+      font-size: 48px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .privacy-card strong {
+      display: block;
+      font-size: 15px;
+    }
+
+    .privacy-card span {
+      display: block;
+      margin-top: 4px;
+      color: var(--ink-soft);
+      font-size: 13px;
+    }
+
+    .studio {
+      display: grid;
+      grid-template-columns: 372px minmax(0, 1fr);
+      min-height: 720px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .control-panel {
+      position: relative;
+      z-index: 2;
+      padding: 28px;
+      overflow-y: auto;
+      border-right: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .panel-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .panel-heading h2 {
+      margin: 0;
+      font-family: Georgia, "Songti SC", "SimSun", serif;
+      font-size: 23px;
+      letter-spacing: -0.02em;
+    }
+
+    .panel-heading span {
+      color: var(--ink-soft);
+      font-size: 12px;
+    }
+
+    .control-section {
+      padding: 24px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .control-section:first-of-type {
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 16px;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .section-index {
+      display: grid;
+      width: 25px;
+      height: 25px;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--ink);
+      color: #fff;
+      font-family: Georgia, serif;
+      font-size: 13px;
+    }
+
+    .field-label,
+    .range-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+      color: var(--ink-soft);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .field-label strong,
+    .range-heading strong {
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    .textarea-wrap {
+      position: relative;
+    }
+
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 100px;
+      resize: vertical;
+      padding: 13px 14px 30px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface-soft);
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 650;
+      line-height: 1.55;
+    }
+
+    textarea:hover,
+    textarea:focus {
+      border-color: var(--ink-soft);
+    }
+
+    .character-count {
+      position: absolute;
+      right: 12px;
+      bottom: 8px;
+      color: var(--ink-soft);
+      font-size: 10px;
+    }
+
+    .template-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .template-chip {
+      min-height: 30px;
+      padding: 5px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ink-soft);
+      font-size: 12px;
+    }
+
+    .template-chip:hover {
+      border-color: var(--brand);
+      background: var(--brand-soft);
+      color: var(--brand-dark);
+    }
+
+    .setting-row {
+      margin-top: 18px;
+    }
+
+    .setting-row:first-child {
+      margin-top: 0;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface-soft);
+    }
+
+    .segment {
+      min-height: 36px;
+      padding: 7px 8px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ink-soft);
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    .segment[aria-pressed="true"] {
+      background: var(--ink);
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(23, 32, 48, 0.14);
+    }
+
+    .color-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .color-swatch {
+      position: relative;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border: 2px solid var(--surface);
+      border-radius: 50%;
+      background: var(--swatch);
+      box-shadow: 0 0 0 1px var(--line);
+    }
+
+    .color-swatch[aria-pressed="true"]::after {
+      position: absolute;
+      inset: -5px;
+      border: 2px solid var(--ink);
+      border-radius: inherit;
+      content: "";
+    }
+
+    .custom-color {
+      position: relative;
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      overflow: hidden;
+      border: 1px dashed var(--line-strong);
+      border-radius: 50%;
+      background: #fff;
+      color: var(--ink-soft);
+      font-size: 18px;
+      font-weight: 300;
+    }
+
+    .custom-color input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+    }
+
+    .range-control input[type="range"] {
+      width: 100%;
+      height: 5px;
+      margin: 5px 0;
+      border-radius: 999px;
+      accent-color: var(--brand);
+    }
+
+    .range-scale {
+      display: flex;
+      justify-content: space-between;
+      color: #8b928f;
+      font-size: 10px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 2px 0;
+    }
+
+    .toggle-copy strong {
+      display: block;
+      font-size: 13px;
+    }
+
+    .toggle-copy span {
+      display: block;
+      margin-top: 2px;
+      color: var(--ink-soft);
+      font-size: 11px;
+    }
+
+    .switch {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      flex: 0 0 auto;
+    }
+
+    .switch input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: #c9c7c1;
+      transition: background 160ms ease;
+    }
+
+    .switch-track::after {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 7px rgba(23, 32, 48, 0.2);
+      transition: transform 160ms ease;
+      content: "";
+    }
+
+    .switch input:checked + .switch-track {
+      background: var(--safe);
+    }
+
+    .switch input:checked + .switch-track::after {
+      transform: translateX(20px);
+    }
+
+    .switch input:focus-visible + .switch-track {
+      outline: 3px solid color-mix(in srgb, var(--focus) 28%, transparent);
+      outline-offset: 3px;
+    }
+
+    .format-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .format-option {
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      text-align: left;
+    }
+
+    .format-option strong,
+    .format-option span {
+      display: block;
+    }
+
+    .format-option strong {
+      font-size: 12px;
+    }
+
+    .format-option span {
+      margin-top: 2px;
+      color: var(--ink-soft);
+      font-size: 10px;
+    }
+
+    .format-option[aria-pressed="true"] {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .format-option[aria-pressed="true"] span {
+      color: rgba(255, 255, 255, 0.68);
+    }
+
+    .export-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .primary-button,
+    .secondary-button,
+    .ghost-button,
+    .icon-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: 11px;
+      font-weight: 800;
+    }
+
+    .primary-button,
+    .secondary-button {
+      min-height: 46px;
+      padding: 10px 16px;
+    }
+
+    .primary-button {
+      border: 1px solid var(--brand);
+      background: var(--brand);
+      color: #fff;
+      box-shadow: 0 9px 20px rgba(196, 69, 53, 0.2);
+    }
+
+    .primary-button:hover:not(:disabled) {
+      border-color: var(--brand-dark);
+      background: var(--brand-dark);
+    }
+
+    .secondary-button {
+      border: 1px solid var(--line-strong);
+      background: transparent;
+    }
+
+    .secondary-button:hover:not(:disabled) {
+      border-color: var(--ink);
+      background: var(--surface-soft);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+      box-shadow: none;
+    }
+
+    .preview-panel {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      background: #e8e4dc;
+    }
+
+    .preview-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      min-height: 70px;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 253, 248, 0.94);
+    }
+
+    .file-meta {
+      min-width: 0;
+    }
+
+    .file-meta strong,
+    .file-meta span {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .file-meta strong {
+      max-width: 36vw;
+      font-size: 13px;
+    }
+
+    .file-meta span {
+      margin-top: 3px;
+      color: var(--ink-soft);
+      font-size: 11px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex: 0 0 auto;
+    }
+
+    .ghost-button,
+    .icon-button {
+      min-height: 36px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink-soft);
+      font-size: 12px;
+    }
+
+    .ghost-button {
+      padding: 7px 11px;
+    }
+
+    .icon-button {
+      width: 36px;
+      padding: 0;
+    }
+
+    .ghost-button:hover,
+    .icon-button:hover {
+      border-color: var(--line-strong);
+      color: var(--ink);
+    }
+
+    .preview-stage {
+      position: relative;
+      display: grid;
+      min-height: 580px;
+      flex: 1;
+      place-items: center;
+      overflow: auto;
+      padding: 34px;
+      background-color: #dedad2;
+      background-image:
+        linear-gradient(45deg, rgba(255,255,255,.26) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255,255,255,.26) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255,255,255,.26) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255,255,255,.26) 75%);
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+      background-size: 20px 20px;
+    }
+
+    .preview-stage.is-dragging {
+      box-shadow: inset 0 0 0 4px var(--brand);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      display: inline-flex;
+      max-width: 100%;
+      max-height: 100%;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 20px 28px rgba(40, 36, 31, 0.2));
+    }
+
+    #previewCanvas {
+      display: block;
+      max-width: 100%;
+      max-height: min(68vh, 750px);
+      background: #fff;
+      object-fit: contain;
+    }
+
+    .canvas-badge {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: rgba(23, 32, 48, 0.78);
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      pointer-events: none;
+    }
+
+    .empty-state {
+      width: min(590px, 100%);
+      padding: 54px 30px;
+      border: 1.5px dashed #aaa397;
+      border-radius: 22px;
+      background: rgba(255, 253, 248, 0.78);
+      text-align: center;
+      transition: border-color 160ms ease, transform 160ms ease;
+    }
+
+    .empty-state:hover {
+      border-color: var(--brand);
+      transform: translateY(-2px);
+    }
+
+    .upload-icon {
+      display: grid;
+      width: 66px;
+      height: 66px;
+      margin: 0 auto 20px;
+      place-items: center;
+      border-radius: 20px;
+      background: var(--brand-soft);
+      color: var(--brand);
+    }
+
+    .upload-icon svg {
+      width: 31px;
+      height: 31px;
+    }
+
+    .empty-state h3 {
+      margin: 0;
+      font-family: Georgia, "Songti SC", "SimSun", serif;
+      font-size: 25px;
+    }
+
+    .empty-state p {
+      margin: 10px auto 0;
+      max-width: 420px;
+      color: var(--ink-soft);
+      font-size: 13px;
+      line-height: 1.8;
+    }
+
+    .upload-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 9px;
+      margin-top: 23px;
+    }
+
+    .upload-hint {
+      margin-top: 18px !important;
+      font-size: 11px !important;
+    }
+
+    .thumbnail-bar {
+      display: flex;
+      gap: 10px;
+      min-height: 92px;
+      padding: 12px 18px;
+      overflow-x: auto;
+      border-top: 1px solid var(--line);
+      background: rgba(255, 253, 248, 0.96);
+    }
+
+    .thumbnail {
+      position: relative;
+      display: grid;
+      width: 88px;
+      flex: 0 0 88px;
+      grid-template-rows: 50px 1fr;
+      overflow: hidden;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--surface-soft);
+      text-align: left;
+    }
+
+    .thumbnail[aria-pressed="true"] {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 2px var(--brand-soft);
+    }
+
+    .thumbnail img {
+      width: 100%;
+      height: 50px;
+      object-fit: cover;
+      background: #ece8e0;
+    }
+
+    .thumbnail span {
+      display: block;
+      overflow: hidden;
+      padding: 5px 6px;
+      color: var(--ink-soft);
+      font-size: 9px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .footer-note {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 30px;
+      align-items: start;
+      padding: 34px 0 48px;
+      color: var(--ink-soft);
+      font-size: 12px;
+    }
+
+    .footer-note strong {
+      color: var(--ink);
+    }
+
+    .footer-note p {
+      margin: 0;
+      max-width: 800px;
+    }
+
+    .footer-note a {
+      color: inherit;
+      text-underline-offset: 3px;
+    }
+
+    .toast {
+      position: fixed;
+      z-index: 20;
+      left: 50%;
+      bottom: max(24px, env(safe-area-inset-bottom));
+      max-width: calc(100% - 40px);
+      transform: translate(-50%, 18px);
+      padding: 11px 16px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: #fff;
+      box-shadow: 0 14px 32px rgba(23, 32, 48, 0.24);
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 160ms ease, …5077 tokens truncated…{fontSize}px "Microsoft YaHei", "PingFang SC", sans-serif`;
+
+        if (state.layout === "center") {
+          const focusSize = fontSize * 1.7;
+          ctx.font = `750 ${focusSize}px "Microsoft YaHei", "PingFang SC", sans-serif`;
+          ctx.translate(width / 2, height / 2);
+          ctx.rotate(angle);
+          drawTextBlock(ctx, lines, 0, 0, focusSize, focusSize * 1.48);
+          ctx.restore();
+          return;
+        }
+
+        if (state.layout === "bands") {
+          const yPositions = [0.27, 0.5, 0.73];
+          const blockHeight = lineHeight * Math.max(1, lines.length);
+          const maxLineWidth = Math.max(...lines.map((line) => ctx.measureText(line).width));
+          const stepX = Math.max(maxLineWidth + fontSize * 3.1 * state.spacing, width * 0.44);
+
+          yPositions.forEach((ratio, rowIndex) => {
+            for (let x = -stepX; x < width + stepX; x += stepX) {
+              ctx.save();
+              ctx.translate(x + (rowIndex % 2 ? stepX / 2 : 0), height * ratio);
+              ctx.rotate(angle);
+              drawTextBlock(ctx, lines, 0, 0, fontSize, lineHeight);
+              ctx.restore();
+            }
+          });
+          ctx.restore();
+          return;
+        }
+
+        const diagonal = Math.hypot(width, height);
+        const maxLineWidth = Math.max(...lines.map((line) => ctx.measureText(line).width));
+        const blockHeight = lineHeight * Math.max(1, lines.length);
+        const stepX = Math.max(maxLineWidth + fontSize * 3.6 * state.spacing, fontSize * 10);
+        const stepY = Math.max(blockHeight + fontSize * 3.2 * state.spacing, fontSize * 5.2);
+
+        ctx.translate(width / 2, height / 2);
+        ctx.rotate(angle);
+
+        let row = 0;
+        for (let y = -diagonal; y <= diagonal; y += stepY) {
+          const offset = row % 2 ? stepX / 2 : 0;
+          for (let x = -diagonal; x <= diagonal; x += stepX) {
+            drawTextBlock(ctx, lines, x + offset, y, fontSize, lineHeight);
+          }
+          row += 1;
+        }
+        ctx.restore();
+      }
+
+      function renderToCanvas(canvas, item, limit) {
+        const sourceWidth = item.image.naturalWidth;
+        const sourceHeight = item.image.naturalHeight;
+        const ratio = limit ? Math.min(1, limit / Math.max(sourceWidth, sourceHeight)) : 1;
+        const width = Math.max(1, Math.round(sourceWidth * ratio));
+        const height = Math.max(1, Math.round(sourceHeight * ratio));
+
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+
+        const ctx = canvas.getContext("2d", { alpha: false });
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        drawImageCover(ctx, item.image, width, height);
+        applyWatermark(ctx, width, height);
+      }
+
+      function renderPreview() {
+        const item = state.items[state.activeIndex];
+        if (!item) return;
+        renderToCanvas(elements.previewCanvas, item, PREVIEW_LIMIT);
+      }
+
+      function formatBytes(bytes) {
+        if (!Number.isFinite(bytes) || bytes <= 0) return "演示图片";
+        if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+      }
+
+      function updateMeta() {
+        const item = state.items[state.activeIndex];
+        if (!item) {
+          elements.fileMeta.innerHTML = "<strong>等待添加证件图片</strong><span>支持 JPG、PNG、WebP，单张不超过 40 MB</span>";
+          return;
+        }
+
+        const title = document.createElement("strong");
+        title.textContent = item.name;
+        const detail = document.createElement("span");
+        detail.textContent = `${item.image.naturalWidth} × ${item.image.naturalHeight} · ${formatBytes(item.size)} · 第 ${state.activeIndex + 1}/${state.items.length} 张`;
+        elements.fileMeta.replaceChildren(title, detail);
+      }
+
+      function renderThumbnails() {
+        elements.thumbnailBar.replaceChildren();
+        elements.thumbnailBar.hidden = state.items.length === 0;
+
+        state.items.forEach((item, index) => {
+          const button = document.createElement("button");
+          button.className = "thumbnail";
+          button.type = "button";
+          button.setAttribute("aria-pressed", String(index === state.activeIndex));
+          button.setAttribute("aria-label", `查看 ${item.name}`);
+          button.addEventListener("click", () => {
+            state.activeIndex = index;
+            updateInterface();
+          });
+
+          const image = document.createElement("img");
+          image.src = item.url;
+          image.alt = "";
+          const label = document.createElement("span");
+          label.textContent = item.name;
+          button.append(image, label);
+          elements.thumbnailBar.append(button);
+        });
+      }
+
+      function updateInterface() {
+        const hasItems = state.items.length > 0;
+        elements.emptyState.hidden = hasItems;
+        elements.canvasWrap.hidden = !hasItems;
+        elements.exportCurrent.disabled = !hasItems || state.exporting;
+        elements.compareButton.disabled = !hasItems;
+        elements.removeButton.disabled = !hasItems;
+        elements.exportAll.hidden = state.items.length < 2;
+        elements.exportAll.disabled = !hasItems || state.exporting;
+        elements.exportAll.textContent = `下载全部 ${state.items.length} 张`;
+        updateMeta();
+        renderThumbnails();
+        if (hasItems) scheduleRender();
+      }
+
+      function decodeFile(file) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(file);
+          const image = new Image();
+          image.decoding = "async";
+          image.onload = () => resolve({
+            file,
+            url,
+            image,
+            name: file.name || "粘贴图片",
+            size: file.size || 0
+          });
+          image.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error("无法读取这张图片"));
+          };
+          image.src = url;
+        });
+      }
+
+      async function addFiles(fileList) {
+        const available = MAX_FILES - state.items.length;
+        if (available <= 0) {
+          showToast(`最多可同时处理 ${MAX_FILES} 张图片`);
+          return;
+        }
+
+        const inputFiles = Array.from(fileList);
+        const validFiles = inputFiles.filter((file) => {
+          if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+            showToast(`已跳过不支持的文件：${file.name || "未知文件"}`);
+            return false;
+          }
+          if (file.size > MAX_FILE_SIZE) {
+            showToast(`文件过大：${file.name}（上限 40 MB）`);
+            return false;
+          }
+          return true;
+        }).slice(0, available);
+
+        if (!validFiles.length) return;
+
+        const results = await Promise.allSettled(validFiles.map(decodeFile));
+        const added = [];
+        results.forEach((result) => {
+          if (result.status === "fulfilled") {
+            added.push(result.value);
+          }
+        });
+
+        if (!added.length) {
+          showToast("没有可读取的图片");
+          return;
+        }
+
+        state.items.push(...added);
+        if (state.activeIndex === -1) state.activeIndex = 0;
+        else state.activeIndex = state.items.length - added.length;
+        elements.fileInput.value = "";
+        updateInterface();
+        showToast(`已在本机载入 ${added.length} 张图片`);
+      }
+
+      function removeCurrent() {
+        const item = state.items[state.activeIndex];
+        if (!item) return;
+        URL.revokeObjectURL(item.url);
+        state.items.splice(state.activeIndex, 1);
+        state.activeIndex = state.items.length ? Math.min(state.activeIndex, state.items.length - 1) : -1;
+        updateInterface();
+        showToast("已从当前页面移除图片");
+      }
+
+      function setPressed(container, selected) {
+        container.querySelectorAll("[aria-pressed]").forEach((button) => {
+          button.setAttribute("aria-pressed", String(button === selected));
+        });
+      }
+
+      function spacingLabel(value) {
+        if (value < 0.9) return "紧密";
+        if (value > 1.35) return "宽松";
+        return "标准";
+      }
+
+      function angleLabel(value) {
+        if (value === 0) return "0°";
+        return `${value < 0 ? "−" : "+"}${Math.abs(value)}°`;
+      }
+
+      async function createDemoFile() {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1400;
+        canvas.height = 880;
+        const ctx = canvas.getContext("2d");
+
+        ctx.fillStyle = "#dce9ee";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#c9dfe5";
+        ctx.beginPath();
+        ctx.arc(1160, 120, 330, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#eef5f5";
+        ctx.beginPath();
+        ctx.arc(1240, 760, 410, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#456a79";
+        ctx.font = "700 76px Microsoft YaHei, sans-serif";
+        ctx.fillText("演示证件", 90, 120);
+        ctx.font = "500 28px Microsoft YaHei, sans-serif";
+        ctx.fillText("DEMO DOCUMENT · 非真实证件", 92, 169);
+
+        ctx.fillStyle = "#9bb6bf";
+        ctx.beginPath();
+        ctx.arc(285, 410, 118, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#819fa9";
+        ctx.beginPath();
+        ctx.roundRect(140, 530, 290, 190, 72);
+        ctx.fill();
+
+        ctx.fillStyle = "#34505d";
+        ctx.font = "600 32px Microsoft YaHei, sans-serif";
+        ctx.fillText("姓名", 520, 310);
+        ctx.fillText("示例用户", 650, 310);
+        ctx.fillText("用途", 520, 390);
+        ctx.fillText("界面功能演示", 650, 390);
+        ctx.fillText("编号", 520, 470);
+        ctx.fillText("DEMO 0000 0000", 650, 470);
+
+        ctx.strokeStyle = "rgba(52, 80, 93, 0.18)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(520, 530);
+        ctx.lineTo(1260, 530);
+        ctx.stroke();
+
+        ctx.fillStyle = "#bd3f32";
+        ctx.font = "700 30px Microsoft YaHei, sans-serif";
+        ctx.fillText("SAMPLE / 仅供演示", 520, 610);
+        ctx.fillStyle = "#607780";
+        ctx.font = "400 23px Microsoft YaHei, sans-serif";
+        ctx.fillText("你可以调整左侧文字、颜色、透明度、角度与布局。", 520, 665);
+
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+        return new File([blob], "演示证件.png", { type: "image/png" });
+      }
+
+      function canvasToBlob(canvas, type, quality) {
+        return new Promise((resolve, reject) => {
+          canvas.toBlob((blob) => {
+            if (blob) resolve(blob);
+            else reject(new Error("浏览器无法生成导出图片"));
+          }, type, quality);
+        });
+      }
+
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = filename;
+        document.body.append(anchor);
+        anchor.click();
+        anchor.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+      }
+
+      function exportName(item) {
+        const base = item.name.replace(/\.[^.]+$/, "").replace(/[\\/:*?"<>|]/g, "-");
+        const extension = state.format === "png" ? "png" : "jpg";
+        return `${base || "证件"}-已加水印.${extension}`;
+      }
+
+      async function exportItem(item) {
+        const canvas = document.createElement("canvas");
+        const previousOriginal = state.showOriginal;
+        state.showOriginal = false;
+        renderToCanvas(canvas, item, null);
+        state.showOriginal = previousOriginal;
+        const type = state.format === "png" ? "image/png" : "image/jpeg";
+        const blob = await canvasToBlob(canvas, type, state.quality);
+        downloadBlob(blob, exportName(item));
+      }
+
+      async function withExportState(action) {
+        if (state.exporting) return;
+        state.exporting = true;
+        updateInterface();
+        try {
+          await action();
+        } catch (error) {
+          console.error(error);
+          showToast("导出失败，请尝试缩小原图后重试");
+        } finally {
+          state.exporting = false;
+          updateInterface();
+        }
+      }
+
+      async function exportCurrent() {
+        const item = state.items[state.activeIndex];
+        if (!item) return;
+        await withExportState(async () => {
+          elements.exportCurrentLabel.textContent = "正在生成高清图片…";
+          await exportItem(item);
+          showToast("图片已生成，像素尺寸与原图一致");
+        });
+        elements.exportCurrentLabel.textContent = "下载当前图片";
+      }
+
+      async function exportAll() {
+        if (!state.items.length) return;
+        await withExportState(async () => {
+          for (let index = 0; index < state.items.length; index += 1) {
+            await exportItem(state.items[index]);
+            await new Promise((resolve) => window.setTimeout(resolve, 180));
+          }
+          showToast(`已依次生成 ${state.items.length} 张图片`);
+        });
+      }
+
+      elements.chooseButton.addEventListener("click", (event) => {
+        event.stopPropagation();
+        elements.fileInput.click();
+      });
+      elements.addButton.addEventListener("click", () => elements.fileInput.click());
+      elements.fileInput.addEventListener("change", () => addFiles(elements.fileInput.files));
+      elements.demoButton.addEventListener("click", async (event) => {
+        event.stopPropagation();
+        const file = await createDemoFile();
+        await addFiles([file]);
+      });
+      elements.emptyState.addEventListener("click", (event) => {
+        if (event.target.closest("button")) return;
+        elements.fileInput.click();
+      });
+      elements.emptyState.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          elements.fileInput.click();
+        }
+      });
+      elements.removeButton.addEventListener("click", removeCurrent);
+
+      ["dragenter", "dragover"].forEach((eventName) => {
+        elements.previewStage.addEventListener(eventName, (event) => {
+          event.preventDefault();
+          elements.previewStage.classList.add("is-dragging");
+        });
+      });
+      ["dragleave", "drop"].forEach((eventName) => {
+        elements.previewStage.addEventListener(eventName, (event) => {
+          event.preventDefault();
+          elements.previewStage.classList.remove("is-dragging");
+        });
+      });
+      elements.previewStage.addEventListener("drop", (event) => addFiles(event.dataTransfer.files));
+
+      document.addEventListener("paste", (event) => {
+        const files = Array.from(event.clipboardData?.files || []);
+        if (files.some((file) => file.type.startsWith("image/"))) {
+          event.preventDefault();
+          addFiles(files);
+        }
+      });
+
+      elements.watermarkText.addEventListener("input", () => {
+        elements.characterCount.textContent = elements.watermarkText.value.length;
+        scheduleRender();
+      });
+      document.querySelectorAll(".template-chip").forEach((button) => {
+        button.addEventListener("click", () => {
+          elements.watermarkText.value = button.dataset.template;
+          elements.characterCount.textContent = elements.watermarkText.value.length;
+          scheduleRender();
+        });
+      });
+      elements.includeDate.addEventListener("change", () => {
+        state.includeDate = elements.includeDate.checked;
+        scheduleRender();
+      });
+
+      elements.layoutOptions.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-layout]");
+        if (!button) return;
+        state.layout = button.dataset.layout;
+        setPressed(elements.layoutOptions, button);
+        scheduleRender();
+      });
+
+      elements.colorOptions.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-color]");
+        if (!button) return;
+        state.color = button.dataset.color;
+        state.colorName = button.dataset.name;
+        elements.customColor.value = state.color;
+        elements.colorValue.textContent = state.colorName;
+        setPressed(elements.colorOptions, button);
+        scheduleRender();
+      });
+      elements.customColor.addEventListener("input", () => {
+        state.color = elements.customColor.value;
+        state.colorName = state.color.toUpperCase();
+        elements.colorValue.textContent = state.colorName;
+        elements.colorOptions.querySelectorAll("[aria-pressed]").forEach((button) => {
+          button.setAttribute("aria-pressed", "false");
+        });
+        scheduleRender();
+      });
+
+      elements.opacityRange.addEventListener("input", () => {
+        state.opacity = Number(elements.opacityRange.value) / 100;
+        elements.opacityOutput.textContent = `${elements.opacityRange.value}%`;
+        scheduleRender();
+      });
+      elements.sizeRange.addEventListener("input", () => {
+        state.size = Number(elements.sizeRange.value);
+        elements.sizeOutput.textContent = elements.sizeRange.value;
+        scheduleRender();
+      });
+      elements.spacingRange.addEventListener("input", () => {
+        state.spacing = Number(elements.spacingRange.value) / 100;
+        elements.spacingOutput.textContent = spacingLabel(state.spacing);
+        scheduleRender();
+      });
+      elements.angleRange.addEventListener("input", () => {
+        state.angle = Number(elements.angleRange.value);
+        elements.angleOutput.textContent = angleLabel(state.angle);
+        scheduleRender();
+      });
+
+      document.querySelectorAll(".format-option").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.format = button.dataset.format;
+          document.querySelectorAll(".format-option").forEach((option) => {
+            option.setAttribute("aria-pressed", String(option === button));
+          });
+          elements.qualityControl.hidden = state.format !== "jpeg";
+        });
+      });
+      elements.qualityRange.addEventListener("input", () => {
+        state.quality = Number(elements.qualityRange.value) / 100;
+        elements.qualityOutput.textContent = `${elements.qualityRange.value}%`;
+      });
+
+      const showOriginal = () => {
+        if (!state.items.length) return;
+        state.showOriginal = true;
+        scheduleRender();
+      };
+      const hideOriginal = () => {
+        if (!state.showOriginal) return;
+        state.showOriginal = false;
+        scheduleRender();
+      };
+      elements.compareButton.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        elements.compareButton.setPointerCapture?.(event.pointerId);
+        showOriginal();
+      });
+      elements.compareButton.addEventListener("pointerup", hideOriginal);
+      elements.compareButton.addEventListener("pointercancel", hideOriginal);
+      elements.compareButton.addEventListener("keydown", (event) => {
+        if (event.key === " " || event.key === "Enter") {
+          event.preventDefault();
+          showOriginal();
+        }
+      });
+      elements.compareButton.addEventListener("keyup", hideOriginal);
+      window.addEventListener("blur", hideOriginal);
+
+      elements.exportCurrent.addEventListener("click", exportCurrent);
+      elements.exportAll.addEventListener("click", exportAll);
+
+      window.addEventListener("beforeunload", () => {
+        state.items.forEach((item) => URL.revokeObjectURL(item.url));
+      });
+
+      elements.characterCount.textContent = elements.watermarkText.value.length;
+      updateInterface();
+    })();
+  </script>
+</body>
+</html>
+
